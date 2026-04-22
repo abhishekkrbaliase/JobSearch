@@ -1,0 +1,199 @@
+# LinkedIn Job Scanner Configuration
+# Edit this to match your profile. Run "npm run linkedin:scan" and you'll
+# be asked for location interactively each time.
+
+# ── User Profile ────────────────────────────────────────────────────────────────
+# Defines WHO you are so the scanner can intelligently build search queries.
+# The AI evaluator also reads this to understand your background.
+
+profile:
+  # Primary experience domains — list all that apply
+  domains:
+    - data_engineering
+    - backend_engineering
+    - data_infrastructure
+
+  # Total years of overall experience (used for seniority matching)
+  years_experience_total: 10
+
+  # Specific skill depths — "years" lets the scanner match JD experience requirements
+  skill_depths:
+    - skill: "data engineering"
+      years: 8
+    - skill: "backend engineering"
+      years: 6
+    - skill: "Python"
+      years: 7
+    - skill: "Spark"
+      years: 5
+    - skill: "SQL"
+      years: 8
+    - skill: "Kafka"
+      years: 4
+    - skill: "dbt"
+      years: 3
+
+  # Career track — what kind of role you're targeting
+  # Options: "ic_only", "manager_only", "both"
+  career_track: "both"
+
+  # IC seniority levels you're interested in (staff = L6+, senior = L5, etc.)
+  ic_seniority_targets:
+    - "Staff Engineer"
+    - "Senior Engineer"
+    - "Principal Engineer"
+    - "Senior Data Engineer"
+    - "Staff Data Engineer"
+
+  # Manager/leadership titles you're interested in
+  manager_seniority_targets:
+    - "Engineering Manager"
+    - "Senior Engineering Manager"
+    - "Data Engineering Manager"
+    - "Head of Data Engineering"
+    - "Director of Data Engineering"
+
+# ── Search Queries ──────────────────────────────────────────────────────────────
+# These are auto-generated from your profile if empty, or you can define manually.
+# The scanner will also prompt for location at runtime.
+#
+# TIP: Leave this empty to let the scanner auto-generate queries from your profile.
+# Or define manually for fine-grained control.
+
+search_queries:
+  # IC roles
+  - keywords: "Senior Data Engineer"
+    posted_within_days: 7
+    max_results: 50
+    role_type: "ic"
+
+  - keywords: "Staff Data Engineer"
+    posted_within_days: 14
+    max_results: 50
+    role_type: "ic"
+
+  - keywords: "Data Infrastructure Engineer"
+    posted_within_days: 7
+    max_results: 50
+    role_type: "ic"
+
+  - keywords: "Backend Engineer Data Platform"
+    posted_within_days: 7
+    max_results: 50
+    role_type: "ic"
+
+  # Manager/leadership roles
+  - keywords: "Data Engineering Manager"
+    posted_within_days: 14
+    max_results: 30
+    role_type: "manager"
+
+  - keywords: "Head of Data Engineering"
+    posted_within_days: 14
+    max_results: 20
+    role_type: "manager"
+
+# ── Title Filters ───────────────────────────────────────────────────────────────
+# Applied BEFORE fetching job details (saves time). Positive/negative keywords in title.
+
+title_filter:
+  # For IC roles — at least one positive must match
+  ic_positive:
+    - "data engineer"
+    - "data infrastructure"
+    - "data platform"
+    - "backend"
+    - "software engineer"
+    - "staff engineer"
+    - "principal engineer"
+    - "platform engineer"
+
+  # For manager roles
+  manager_positive:
+    - "manager"
+    - "head of"
+    - "director"
+    - "lead"
+    - "engineering lead"
+
+  # Always excluded — regardless of role type
+  negative:
+    - "intern"
+    - "junior"
+    - "jr."
+    - "graduate"
+    - "entry level"
+    - "analyst"          # data analyst ≠ data engineer
+    - "sales"
+    - "recruiter"
+    - "scientist"        # data scientist is different domain — remove if you want both
+
+# ── Seniority Matching ──────────────────────────────────────────────────────────
+# Pre-filter: check if the JD's experience requirements are a reasonable match.
+# This is a ROUGH filter (before AI evaluation). The LLM does the detailed match.
+
+seniority_filter:
+  enabled: true
+
+  # If JD requires MORE total experience than this, pre-filter it out
+  max_required_years_experience: 15
+
+  # If JD requires LESS total experience than this, pre-filter it out
+  # (avoids junior roles being surfaced)
+  min_required_years_experience: 4
+
+  # Specific skill requirement matching:
+  # If a JD requires 5+ years of Python and your python_years < 5, lower the priority
+  # (still included but flagged — AI evaluator handles the nuance)
+  flag_skill_mismatches: true
+
+# ── Posting Freshness Scoring ───────────────────────────────────────────────────
+# Controls how much posting date affects pre-scan prioritization.
+# The AI evaluator (Block G in career-ops) also uses this in the full legitimacy check.
+
+freshness:
+  # Priority tiers based on days since posting
+  high_priority_days: 3        # posted within 3 days → HIGH priority
+  medium_priority_days: 14     # posted within 14 days → MEDIUM
+  low_priority_days: 30        # posted within 30 days → LOW
+  # Older than low_priority_days → SKIP (unless skip_old = false)
+  skip_old: false              # set true to hard-exclude old postings from pipeline
+
+  # Freshness score bonus added to pre-scan ranking:
+  score_bonus:
+    high: 2.0
+    medium: 1.0
+    low: 0.0
+    very_old: -1.0             # penalty for 30d+ postings
+
+# ── LinkedIn Filters ────────────────────────────────────────────────────────────
+# LinkedIn built-in search URL params
+
+linkedin_filters:
+  remote_only: false           # overridden at runtime by --remote flag or interactive prompt
+  easy_apply_only: false       # set true to only show LinkedIn EasyApply jobs
+
+# ── Rate Limiting ───────────────────────────────────────────────────────────────
+# Randomized delays. DO NOT reduce — these protect your account.
+
+rate_limiting:
+  between_cards_ms:    [500, 1500]    # while scrolling job list
+  between_pages_ms:    [5000, 10000]  # between pagination clicks
+  between_jobs_ms:     [2000, 5000]   # when opening job detail pages
+  after_search_ms:     [2000, 4000]   # after submitting a search
+  between_queries_ms:  [8000, 15000]  # between different search queries
+  max_jobs_per_session: 200           # hard cap — set to 200 as requested
+
+# ── Browser Session ─────────────────────────────────────────────────────────────
+session:
+  strategy: "persistent_context"      # "persistent_context" or "cdp_attach"
+  profile_dir: "./linkedin/linkedin-session"
+  chrome_debug_port: 9222
+
+# ── Evaluation ─────────────────────────────────────────────────────────────────
+evaluation:
+  auto_evaluate: false       # set true to auto-run evaluator after scan
+  min_score_to_save: 3.5
+  evaluator: "ollama"
+  ollama_model: "gemma3:4b"  # or "gemma3:12b" for better quality
+  ollama_url: "http://localhost:11434"
